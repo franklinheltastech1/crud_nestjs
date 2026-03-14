@@ -1,0 +1,83 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+// Get a free hosted Postgres database in seconds: `npx create-db`
+
+generator client {
+  provider = "prisma-client-js"
+  //output   = "../generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum Rol {
+  ADMIN
+  USER
+}
+
+enum EstadoProyecto {
+  Activo
+  Completo
+  Archivado
+}
+
+enum EstadoTarea {
+  Pendiente
+  EnProgreso
+  Completo
+}
+
+enum Prioridad {
+  Bajo
+  Medio
+  Alto
+  Urgente
+}
+
+// Modelo Usuario
+model usuario {
+  email      String   @id @unique
+  contrasena String
+  rol        Rol      @default(USER)
+  
+  // Relaciones
+  proyectos  proyecto[] @relation("usuario_proyectos")  // Un usuario puede tener muchos proyectos
+  tareas     tarea[]    @relation("usuario_tareas")     // Un usuario puede tener muchas tareas
+  
+  @@map("usuarios")
+}
+
+// Modelo Proyecto
+model proyecto {
+  cod_proy    Int           @id @default(autoincrement())
+  nombre      String
+  descripcion String
+  estado      EstadoProyecto @default(Activo)
+  
+  // Relaciones
+  creador_email String        @map("creador_email")  // Foreign key
+  creador       usuario       @relation("usuario_proyectos", fields: [creador_email], references: [email])
+  tareas        tarea[]       @relation("proyecto_tareas")
+  
+  @@map("proyectos")
+}
+
+// Modelo Tarea
+model tarea {
+  cod_tarea   Int         @id @default(autoincrement())
+  titulo      String
+  descripcion String
+  estado      EstadoTarea @default(Pendiente)
+  prioridad   Prioridad   @default(Medio)
+  
+  // Relaciones
+  proyecto_cod_proy Int           @map("proyecto_cod_proy")  // Foreign key del proyecto
+  proyecto          proyecto      @relation("proyecto_tareas", fields: [proyecto_cod_proy], references: [cod_proy])
+  
+  asignado_email    String        @map("asignado_email")     // Foreign key del usuario asignado
+  asignado_a        usuario       @relation("usuario_tareas", fields: [asignado_email], references: [email])
+  
+  @@map("tareas")
+}
